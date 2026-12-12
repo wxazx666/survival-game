@@ -1,132 +1,144 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#263522">
-<title>荒野求生</title>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>孤岛余生 · Island Survival</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10150f;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;touch-action:none}
-canvas{position:fixed;inset:0;width:100%;height:100%}
-#hud{position:fixed;inset:0;color:#fff;pointer-events:none;text-shadow:0 1px 3px #000}
-.box{background:#172016cc;border:1px solid #ffffff22;border-radius:13px;padding:9px 11px;backdrop-filter:blur(6px)}
-#stats{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));width:205px;font-size:13px}
-.bar{height:11px;background:#111a;border-radius:8px;margin:3px 0 6px;overflow:hidden}.fill{height:100%}
-.hp{background:#d94b42}.food{background:#d5a13c}.san{background:#7a8fc5}
-#day{position:absolute;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));text-align:right;font-size:13px}
-#hint{position:absolute;left:50%;top:13px;transform:translateX(-50%);font-size:12px;white-space:nowrap}
-#joy{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));width:140px;height:140px;border-radius:50%;background:#0005;border:1px solid #fff2;pointer-events:auto}
-#knob{position:absolute;left:39px;top:39px;width:62px;height:62px;border-radius:50%;background:#ffffff38;border:1px solid #fff5}
-#buttons{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:flex;gap:9px;pointer-events:auto}
-button{width:64px;height:64px;border-radius:50%;border:1px solid #ffffff33;background:#172016dd;color:white;font-weight:700;font-size:13px;box-shadow:0 4px 12px #0006}
-button:active{transform:scale(.93)}
-#toast{position:absolute;left:50%;bottom:28%;transform:translate(-50%,50%);padding:9px 14px;border-radius:10px;background:#111d;color:white;opacity:0;transition:.2s}
-#menu{position:fixed;inset:0;background:linear-gradient(#182318ee,#0b100bee);display:flex;align-items:center;justify-content:center;z-index:10}
-.card{width:min(500px,88vw);padding:28px;border-radius:22px;background:#20291ddd;border:1px solid #ffffff22;text-align:center;color:#fff}
-.card h1{font-size:32px;margin:0 0 8px}.card p{line-height:1.65;color:#d4d9d1}.start{width:190px;height:52px;border-radius:14px;background:#718d4f;margin-top:8px}
-.small{font-size:11px;color:#aeb5aa;margin-top:12px}
-@media (orientation:portrait){#hint{top:75px}.card h1{font-size:27px}}
+  :root{--panel:rgba(26,22,16,.92);--line:#5a4630;--text:#f0e4cc;--dim:#b8a787;--orange:#e89a52;}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;overflow:hidden;touch-action:none;background:#101820;color:var(--text);font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;user-select:none;}
+  #scene{position:fixed;inset:0;} canvas{display:block;}
+
+  #hud{position:fixed;left:8px;top:8px;width:calc(100vw - 16px);max-width:152px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:5px 7px;pointer-events:none;z-index:5;}
+  .stat{margin-bottom:4px;} .stat:last-child{margin-bottom:0;}
+  .label{font-size:8px;color:var(--dim);margin-bottom:2px;display:flex;justify-content:space-between;}
+  .bar{height:6px;background:#100c08;border-radius:5px;overflow:hidden;}
+  .bar>i{display:block;height:100%;border-radius:5px;transition:width .25s;}
+  #healthBar>i{background:linear-gradient(90deg,#c75248,#e06a5e);}
+  #hungerBar>i{background:linear-gradient(90deg,#d97a3c,#e89a52);}
+  #thirstBar>i{background:linear-gradient(90deg,#4f97c7,#78b3d4);}
+  #staminaBar>i{background:linear-gradient(90deg,#7fb069,#a6d488);}
+
+  #inventory{position:fixed;left:8px;top:70px;display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:5px;z-index:5;flex-wrap:wrap;max-width:176px;}
+  .slot{width:32px;height:32px;border:1px solid var(--line);border-radius:8px;background:#1c1610;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:8px;color:var(--dim);}
+  .slot .icon{font-size:14px;} .slot .count{color:var(--text);font-weight:600;}
+
+  #equipRow{position:fixed;left:8px;top:114px;display:flex;gap:5px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:5px;z-index:5;}
+  #equipSlot{width:34px;height:34px;border:1px dashed var(--line);border-radius:8px;background:#1c1610;display:flex;align-items:center;justify-content:center;font-size:15px;}
+  #equipLabel{font-size:8px;color:var(--dim);}
+
+  #dayInfo{position:fixed;top:8px;left:50%;transform:translateX(-50%);font-size:10px;background:var(--panel);padding:4px 10px;border-radius:8px;white-space:nowrap;border:1px solid var(--line);z-index:5;}
+  #questInfo{position:fixed;top:30px;left:50%;transform:translateX(-50%);font-size:10px;background:var(--panel);padding:4px 10px;border-radius:8px;white-space:nowrap;border:1px solid var(--line);color:#d8e8c8;z-index:5;}
+  #fpsInfo{position:fixed;top:52px;right:8px;font-size:9px;background:var(--panel);padding:3px 8px;border-radius:8px;border:1px solid var(--line);color:var(--dim);z-index:5;}
+  #msg{position:fixed;top:74px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:7px 12px;font-size:11px;opacity:0;transition:opacity .2s;z-index:8;white-space:nowrap;}
+
+  #joy{position:fixed;left:18px;bottom:22px;width:120px;height:120px;border:1px solid var(--line);border-radius:50%;background:radial-gradient(circle at 50% 40%,rgba(255,255,255,.12),rgba(255,255,255,.04));z-index:5;}
+  #stick{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;background:radial-gradient(circle at 35% 30%,#f4ead2,#cdbb98);border-radius:50px;}
+
+  #actions{position:fixed;right:16px;bottom:20px;display:grid;grid-template-columns:repeat(3,58px);gap:10px;z-index:5;}
+  .act{width:58px;height:58px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:9px;}
+  .act .icon{font-size:20px;margin-bottom:2px;}
+  .act.active{background:var(--orange);color:#1d130a;transform:scale(.95);}
+
+  .sidepanel{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);width:min(340px,90vw);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;z-index:7;display:none;}
+  .sidepanel.open{display:block;}
+  .sidepanel h3{font-size:12px;margin-bottom:8px;color:var(--orange);}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 4px;border-bottom:1px dashed #3a2f22;}
+  .row:last-child{border-bottom:0;}
+  .row .name{font-size:11px;} .row .need{font-size:9px;color:var(--dim);}
+  .row button{background:#3a2f22;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:10px;}
+  .row button:disabled{opacity:.4;}
+  #buildControls{display:none;gap:8px;margin-top:8px;}
+  #buildControls button{flex:1;}
+  #bagList{font-size:11px;line-height:1.9;}
+  #mapCanvas{display:block;margin:0 auto;background:#2f5d3a;border-radius:10px;}
+  .setting-line{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;font-size:11px;}
+  .setting-line button{background:#3a2f22;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:10px;}
+  .setting-line button.on{background:var(--orange);color:#1d130a;}
+
+  #overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(8,14,18,.78);z-index:10;padding:18px;}
+  #overlay.hidden{display:none;}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;width:min(360px,92vw);text-align:center;}
+  .panel h1{font-size:21px;margin-bottom:8px;} .panel p{color:var(--dim);line-height:1.7;margin-bottom:14px;font-size:12px;}
+  .btnrow{display:flex;flex-direction:column;gap:10px;}
+  button.main{background:var(--orange);color:#1d130a;border:0;border-radius:11px;padding:12px 20px;font-size:14px;font-weight:600;width:100%;}
+  button.ghost{background:#3a2f22;color:var(--text);border:1px solid var(--line);border-radius:11px;padding:12px 20px;font-size:13px;width:100%;}
+
+  @media (orientation: landscape) and (min-height:320px){
+    #hud{max-width:140px;top:6px;left:6px;}
+    #inventory{top:62px;left:6px;} #equipRow{top:104px;left:6px;}
+    #joy{left:16px;bottom:16px;width:104px;height:104px;}
+    #actions{right:14px;bottom:16px;grid-template-columns:repeat(3,54px);gap:9px;}
+    .act{width:54px;height:54px;} .sidepanel{bottom:82px;}
+  }
 </style>
 </head>
 <body>
-<canvas id="c"></canvas>
-<div id="hud">
- <div id="stats" class="box">
-  ❤️ <span id="hpv">100</span><div class="bar"><div id="hp" class="fill hp"></div></div>
-  🍖 <span id="foodv">100</span><div class="bar"><div id="food" class="fill food"></div></div>
-  🧠 <span id="sanv">100</span><div class="bar"><div id="san" class="fill san"></div></div>
-  🪵 <b id="wood">0</b>　🪨 <b id="stone">0</b>　🍓 <b id="berry">0</b>
- </div>
- <div id="day" class="box">第 <b id="dn">1</b> 天<br><span id="phase">白天</span></div>
- <div id="hint" class="box">左侧移动 · 靠近资源后使用右侧按钮</div>
- <div id="joy"><div id="knob"></div></div>
- <div id="buttons"><button id="act">采集</button><button id="eat">进食</button><button id="fire">火堆</button></div>
- <div id="toast"></div>
-</div>
-<div id="menu"><div class="card">
- <h1 id="title">荒野求生</h1>
- <p id="desc">在荒野中尽可能活下去。收集木材、石头和浆果，保持生命、饥饿与精神状态。</p>
- <button class="start" id="start">开始游戏</button>
- <div class="small">iPhone：建议横屏使用 · Safari 中运行</div>
-</div></div>
-<script>
-"use strict";
-const canvas=document.getElementById("c"),ctx=canvas.getContext("2d");
-let W=innerWidth,H=innerHeight,dpr=1,last=0,running=false;
-let clock=0,day=1,fire=0;
-const p={x:0,y:0,hp:100,food:100,san:100};
-const inv={wood:0,stone:0,berry:0};
-let trees=[],rocks=[],berries=[],grass=[];
-const joy={x:0,y:0,active:false,id:null};
-const $=id=>document.getElementById(id);
-function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
-addEventListener("resize",resize);resize();
-const R=(a,b)=>Math.random()*(b-a)+a;
-function reset(){
- p.x=p.y=0;p.hp=p.food=p.san=100;inv.wood=inv.stone=inv.berry=0;clock=0;day=1;fire=0;
- trees=[];rocks=[];berries=[];grass=[];
- for(let i=0;i<80;i++)trees.push({x:R(-1800,1800),y:R(-1300,1300),r:R(18,29),hp:2});
- for(let i=0;i<65;i++)rocks.push({x:R(-1800,1800),y:R(-1300,1300),r:R(12,20),hp:2});
- for(let i=0;i<55;i++)berries.push({x:R(-1700,1700),y:R(-1200,1200),ready:true});
- for(let i=0;i<260;i++)grass.push({x:R(-1900,1900),y:R(-1400,1400),r:R(1,4)});
-}
-function msg(s){let e=$("toast");e.textContent=s;e.style.opacity=1;clearTimeout(msg.t);msg.t=setTimeout(()=>e.style.opacity=0,1100)}
-function near(list,max=90){
- let best=null,bd=max;
- for(const o of list){let d=Math.hypot(o.x-p.x,o.y-p.y);if(d<bd){bd=d;best=o}}
- return best;
-}
-function collect(){
- let choices=[];
- let t=near(trees),r=near(rocks),b=near(berries);
- if(t)choices.push([Math.hypot(t.x-p.x,t.y-p.y),"tree",t]);
- if(r)choices.push([Math.hypot(r.x-p.x,r.y-p.y),"rock",r]);
- if(b)choices.push([Math.hypot(b.x-p.x,b.y-p.y),"berry",b]);
- choices.sort((a,b)=>a[0]-b[0]);
- if(!choices.length){msg("附近没有资源");return}
- const q=choices[0];
- if(q[1]=="tree"){inv.wood++;q[2].hp--;msg("🪵 木材 +1");if(q[2].hp<=0)trees.splice(trees.indexOf(q[2]),1)}
- if(q[1]=="rock"){inv.stone++;q[2].hp--;msg("🪨 石头 +1");if(q[2].hp<=0)rocks.splice(rocks.indexOf(q[2]),1)}
- if(q[1]=="berry"){if(q[2].ready){inv.berry+=2;q[2].ready=false;msg("🍓 浆果 +2")}else msg("浆果还没成熟")}
-}
-function eat(){if(inv.berry){inv.berry--;p.food=Math.min(100,p.food+28);p.san=Math.min(100,p.san+2);msg("吃下浆果")}else msg("没有食物")}
-function buildFire(){if(inv.wood>=3&&inv.stone>=2){inv.wood-=3;inv.stone-=2;fire=45;msg("🔥 火堆已点燃")}else msg("需要 3 木材 + 2 石头")}
-function update(dt){
- let x=joy.x,y=joy.y,len=Math.hypot(x,y);if(len>1){x/=len;y/=len}
- p.x+=x*155*dt;p.y+=y*155*dt;
- clock+=dt;if(clock>=60){clock-=60;day++}
- fire=Math.max(0,fire-dt);
- p.food=Math.max(0,p.food-dt*.35);
- if(p.food===0)p.hp=Math.max(0,p.hp-dt*1.35);else p.hp=Math.min(100,p.hp+dt*.04);
- if(fire>0)p.san=Math.min(100,p.san+dt*.5);else p.san=Math.max(0,p.san-dt*.08);
- for(const b of berries)if(!b.ready&&Math.random()<dt/16)b.ready=true;
- if(p.hp<=0){running=false;$("menu").style.display="flex";$("title").textContent="你倒下了";$("desc").innerHTML="你坚持了 <b>"+day+" 天</b>。<br>再次开始，挑战更久的生存时间。";$("start").textContent="重新开始"}
- $("hpv").textContent=Math.ceil(p.hp);$("foodv").textContent=Math.ceil(p.food);$("sanv").textContent=Math.ceil(p.san);
- $("hp").style.width=p.hp+"%";$("food").style.width=p.food+"%";$("san").style.width=p.san+"%";
- $("wood").textContent=inv.wood;$("stone").textContent=inv.stone;$("berry").textContent=inv.berry;$("dn").textContent=day;$("phase").textContent=clock<36?"白天":"夜晚";
-}
-function pos(o){return{x:o.x-p.x+W/2,y:o.y-p.y+H/2}}
-function draw(){
- ctx.clearRect(0,0,W,H);ctx.fillStyle="#708c54";ctx.fillRect(0,0,W,H);
- for(const g of grass){let s=pos(g);if(s.x>-8&&s.x<W+8&&s.y>-8&&s.y<H+8){ctx.fillStyle="#617e49";ctx.beginPath();ctx.arc(s.x,s.y,g.r,0,7);ctx.fill()}}
- for(const t of trees){let s=pos(t);if(s.x<-50||s.x>W+50||s.y<-70||s.y>H+70)continue;ctx.fillStyle="#4a3422";ctx.fillRect(s.x-4,s.y+8,8,27);ctx.fillStyle="#2b5b3c";ctx.beginPath();ctx.arc(s.x,s.y,t.r,0,7);ctx.fill();ctx.fillStyle="#3b7045";ctx.beginPath();ctx.arc(s.x-9,s.y+4,t.r*.62,0,7);ctx.fill()}
- for(const r of rocks){let s=pos(r);if(s.x<-40||s.x>W+40||s.y<-40||s.y>H+40)continue;ctx.fillStyle="#777970";ctx.beginPath();ctx.ellipse(s.x,s.y,r.r,r.r*.68,0,0,7);ctx.fill()}
- for(const b of berries){let s=pos(b);if(s.x<-30||s.x>W+30||s.y<-30||s.y>H+30)continue;ctx.fillStyle="#315d37";ctx.beginPath();ctx.arc(s.x,s.y,15,0,7);ctx.fill();if(b.ready){ctx.fillStyle="#a83d4b";for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(s.x+R(-7,7),s.y+R(-5,5),3,0,7);ctx.fill()}}}
- if(fire>0){ctx.fillStyle="#49382a";ctx.fillRect(W/2-14,H/2+8,28,6);ctx.fillStyle="#f28c2e";ctx.beginPath();ctx.arc(W/2,H/2+2,11,0,7);ctx.fill();ctx.fillStyle="#ffd75b";ctx.beginPath();ctx.arc(W/2,H/2-2,6,0,7);ctx.fill()}
- ctx.fillStyle="#e2bf87";ctx.beginPath();ctx.arc(W/2,H/2-5,13,0,7);ctx.fill();ctx.fillStyle="#5b3b2b";ctx.beginPath();ctx.arc(W/2,H/2-12,14,Math.PI,7);ctx.fill();ctx.fillStyle="#38533b";ctx.fillRect(W/2-10,H/2+8,20,18);
- if(clock>=36){ctx.fillStyle="rgba(9,16,38,.56)";ctx.fillRect(0,0,W,H)}
-}
-function loop(t){let dt=Math.min(.05,(t-last||0)/1000);last=t;if(running)update(dt);draw();requestAnimationFrame(loop)}
-$("start").onclick=()=>{reset();running=true;$("menu").style.display="none";msg("开始探索！")};
-$("act").onclick=collect;$("eat").onclick=eat;$("fire").onclick=buildFire;
+<div id="scene"></div>
 
-const joyEl=$("joy"),knob=$("knob");
-function moveJoy(e){let r=joyEl.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=47,l=Math.hypot(dx,dy);if(l>m){dx=dx/l*m;dy=dy/l*m}joy.x=dx/m;joy.y=dy/m;knob.style.transform=`translate(${dx}px,${dy}px)`}
-joyEl.onpointerdown=e=>{joy.active=true;joy.id=e.pointerId;joyEl.setPointerCapture(e.pointerId);moveJoy(e)};
-joyEl.onpointermove=e=>{if(joy.active&&e.pointerId===joy.id)moveJoy(e)};
-function endJoy(e){if(e.pointerId===joy.id){joy.active=false;joy.x=joy.y=0;knob.style.transform="translate(0,0)"}}
-joyEl.onpointerup=endJoy;joyEl.onpointercancel=endJoy;
-reset();requestAnimationFrame(loop);
-</script>
+<div id="hud">
+  <div class="stat"><div class="label"><span>生命</span><span id="healthText"></span></div><div class="bar" id="healthBar"><i></i></div></div>
+  <div class="stat"><div class="label"><span>饥饿</span><span id="hungerText"></span></div><div class="bar" id="hungerBar"><i></i></div></div>
+  <div class="stat"><div class="label"><span>口渴</span><span id="thirstText"></span></div><div class="bar" id="thirstBar"><i></i></div></div>
+  <div class="stat"><div class="label"><span>体力</span><span id="staminaText"></span></div><div class="bar" id="staminaBar"><i></i></div></div>
+</div>
+<div id="inventory">
+  <div class="slot"><span class="icon">🪵</span><span class="count" id="logCount">0</span></div>
+  <div class="slot"><span class="icon">🌿</span><span class="count" id="grassCount">0</span></div>
+  <div class="slot"><span class="icon">🪨</span><span class="count" id="stoneCount">0</span></div>
+  <div class="slot"><span class="icon">🥢</span><span class="count" id="stickCount">0</span></div>
+  <div class="slot"><span class="icon">🍖</span><span class="count" id="meatCount">0</span></div>
+  <div class="slot"><span class="icon">🫐</span><span class="count" id="berryCount">0</span></div>
+  <div class="slot"><span class="icon">🪓</span><span class="count" id="axeCount">0</span></div>
+</div>
+<div id="equipRow"><div id="equipSlot">✊</div><div id="equipLabel">装备栏</div></div>
+<div id="dayInfo">第 1 天 · 白天</div>
+<div id="questInfo">任务：采集 3 份木头</div>
+<div id="fpsInfo">FPS --</div>
+<div id="msg"></div>
+
+<div id="panel" class="sidepanel"><h3 id="panelTitle">制作</h3><div id="recipeList"></div><div class="row" id="buildControls"><button id="btnRotate">🔄 旋转</button><button id="btnPlace">✅ 放置</button><button id="btnCancelBuild">❌ 取消</button></div></div>
+<div id="bagPanel" class="sidepanel"><h3>背包</h3><div id="bagList"></div></div>
+<div id="mapPanel" class="sidepanel"><h3>地图（红点为你）</h3><canvas id="mapCanvas" width="120" height="120"></canvas></div>
+<div id="settingsPanel" class="sidepanel">
+  <h3>设置</h3>
+  <div class="setting-line"><span>画质</span>
+    <span>
+      <button id="qHigh" class="on">高</button>
+      <button id="qBalanced">均衡</button>
+      <button id="qPerf">性能</button>
+    </span>
+  </div>
+  <div class="setting-line"><span>服装</span><button id="btnOutfit">切换服装</button></div>
+  <div class="setting-line"><span>存档</span><button id="btnResetSave">重置存档</button></div>
+  <div class="setting-line"><span>提示</span><span style="color:var(--dim);font-size:10px;">拖动按钮可自定义位置</span></div>
+</div>
+
+<div id="joy"><div id="stick"></div></div>
+<div id="actions">
+  <div class="act" id="btnCollect"><span class="icon">✋</span><span>采集</span></div>
+  <div class="act" id="btnJump"><span class="icon">🦘</span><span>跳跃</span></div>
+  <div class="act" id="btnEat"><span class="icon">🍖</span><span>进食</span></div>
+  <div class="act" id="btnBag"><span class="icon">🎒</span><span>背包</span></div>
+  <div class="act" id="btnMap"><span class="icon">🗺️</span><span>地图</span></div>
+  <div class="act" id="btnCraft"><span class="icon">🛠️</span><span>制作</span></div>
+  <div class="act" id="btnBuild"><span class="icon">🏠</span><span>建造</span></div>
+  <div class="act" id="btnSettings"><span class="icon">⚙️</span><span>设置</span></div>
+</div>
+
+<div id="overlay">
+  <div class="panel">
+    <h1>孤岛余生</h1>
+    <p>摇杆控制移动，右侧按钮采集、跳跃、背包、地图、制作、建造和设置。新增野兔、遗迹、洞穴、营地、天气、游泳、服装切换和任务引导，进度自动保存。</p>
+    <div class="btnrow">
+      <button class="main" id="startBtn">开始新游戏</button>
+      <button class="ghost" id="continueBtn" style="display:none">继续上次进度</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="game.js"></script>
 </body>
 </html>

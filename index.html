@@ -20,11 +20,11 @@
   #thirstBar>i{background:linear-gradient(90deg,#4f97c7,#78b3d4);}
   #staminaBar>i{background:linear-gradient(90deg,#7fb069,#a6d488);}
 
-  #inventory{position:fixed;left:8px;top:70px;display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:5px;z-index:5;flex-wrap:wrap;max-width:176px;}
-  .slot{width:32px;height:32px;border:1px solid var(--line);border-radius:8px;background:#1c1610;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:8px;color:var(--dim);}
-  .slot .icon{font-size:14px;} .slot .count{color:var(--text);font-weight:600;}
+  #inventory{position:fixed;left:8px;top:94px;display:flex;gap:3px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px;z-index:5;flex-wrap:wrap;max-width:132px;}
+  .slot{width:28px;height:28px;border:1px solid var(--line);border-radius:8px;background:#1c1610;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:8px;color:var(--dim);}
+  .slot .icon{font-size:12px;} .slot .count{color:var(--text);font-weight:600;}
 
-  #equipRow{position:fixed;left:8px;top:114px;display:flex;gap:5px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:5px;z-index:5;}
+  #equipRow{position:fixed;left:8px;top:172px;display:flex;gap:5px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:5px;z-index:5;}
   #equipSlot{width:34px;height:34px;border:1px dashed var(--line);border-radius:8px;background:#1c1610;display:flex;align-items:center;justify-content:center;font-size:15px;}
   #equipLabel{font-size:8px;color:var(--dim);}
 
@@ -43,7 +43,9 @@
 
   .sidepanel{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);width:min(340px,90vw);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;z-index:7;display:none;}
   .sidepanel.open{display:block;}
-  .sidepanel h3{font-size:12px;margin-bottom:8px;color:var(--orange);}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;}
+  .sidepanel h3{font-size:12px;color:var(--orange);}
+  .panel-close{width:30px;height:30px;border:1px solid var(--line);border-radius:9px;background:#1c1610;color:var(--text);font-size:13px;flex:0 0 auto;}
   .row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 4px;border-bottom:1px dashed #3a2f22;}
   .row:last-child{border-bottom:0;}
   .row .name{font-size:11px;} .row .need{font-size:9px;color:var(--dim);}
@@ -67,7 +69,7 @@
 
   @media (orientation: landscape) and (min-height:320px){
     #hud{max-width:140px;top:6px;left:6px;}
-    #inventory{top:62px;left:6px;} #equipRow{top:104px;left:6px;}
+    #inventory{top:64px;left:6px;max-width:132px;} #equipRow{top:144px;left:6px;}
     #joy{left:16px;bottom:16px;width:104px;height:104px;}
     #actions{right:14px;bottom:16px;grid-template-columns:repeat(3,54px);gap:9px;}
     .act{width:54px;height:54px;} .sidepanel{bottom:82px;}
@@ -98,11 +100,11 @@
 <div id="fpsInfo">FPS --</div>
 <div id="msg"></div>
 
-<div id="panel" class="sidepanel"><h3 id="panelTitle">制作</h3><div id="recipeList"></div><div class="row" id="buildControls"><button id="btnRotate">🔄 旋转</button><button id="btnPlace">✅ 放置</button><button id="btnCancelBuild">❌ 取消</button></div></div>
-<div id="bagPanel" class="sidepanel"><h3>背包</h3><div id="bagList"></div></div>
-<div id="mapPanel" class="sidepanel"><h3>地图（红点为你）</h3><canvas id="mapCanvas" width="120" height="120"></canvas></div>
+<div id="panel" class="sidepanel"><div class="panel-head"><h3 id="panelTitle">制作</h3><button class="panel-close" type="button">✕</button></div><div id="recipeList"></div><div class="row" id="buildControls"><button id="btnRotate">🔄 旋转</button><button id="btnPlace">✅ 放置</button><button id="btnCancelBuild">❌ 取消</button></div></div>
+<div id="bagPanel" class="sidepanel"><div class="panel-head"><h3>背包</h3><button class="panel-close" type="button">✕</button></div><div id="bagList"></div></div>
+<div id="mapPanel" class="sidepanel"><div class="panel-head"><h3>地图（红点为你）</h3><button class="panel-close" type="button">✕</button></div><canvas id="mapCanvas" width="120" height="120"></canvas></div>
 <div id="settingsPanel" class="sidepanel">
-  <h3>设置</h3>
+  <div class="panel-head"><h3>设置</h3><button class="panel-close" type="button">✕</button></div>
   <div class="setting-line"><span>画质</span>
     <span>
       <button id="qHigh" class="on">高</button>
@@ -139,6 +141,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

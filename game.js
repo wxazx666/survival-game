@@ -74,51 +74,60 @@ function mcol(c,o={}){return new THREE.MeshStandardMaterial({color:c,roughness:.
 function buildPlayer(){
   const g=new THREE.Group();
   const skin=mcol(0xe8c9a6),shirtMat=mcol(OUTFITS[0].shirt),pantsMat=mcol(OUTFITS[0].pants),hair=mcol(0x2b2018);
-  const body=new THREE.Mesh(new THREE.BoxGeometry(0.66,0.85,0.42),shirtMat); body.position.y=1.02; g.add(body);
-  const head=new THREE.Mesh(new THREE.BoxGeometry(0.46,0.46,0.46),skin); head.position.y=1.72; g.add(head);
-  const cap=new THREE.Mesh(new THREE.BoxGeometry(0.48,0.16,0.48),hair); cap.position.y=1.98; g.add(cap);
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(0.27,0.34,0.85,14),shirtMat); body.position.y=1.02; g.add(body);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(0.25,18,14),skin); head.position.y=1.72; g.add(head);
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(0.255,18,10,0,Math.PI*2,0,Math.PI/2),hair); cap.position.y=1.76; g.add(cap);
   const eyeMat=new THREE.MeshBasicMaterial({color:0x1a1a1a});
-  const eyeL=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.09,0.03),eyeMat); eyeL.position.set(-0.1,1.75,0.24); g.add(eyeL);
-  const eyeR=eyeL.clone(); eyeR.position.x=0.1; g.add(eyeR);
-  const nose=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.08,0.05),skin); nose.position.set(0,1.7,0.25); g.add(nose);
-  const mouth=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.05,0.03),new THREE.MeshBasicMaterial({color:0x7a3b30})); mouth.position.set(0,1.64,0.24); g.add(mouth);
-  const legL=new THREE.Mesh(new THREE.BoxGeometry(0.23,0.66,0.23),pantsMat); legL.position.set(-0.17,0.33,0); g.add(legL);
-  const legR=legL.clone(); legR.position.x=0.17; g.add(legR);
-  const shoeL=new THREE.Mesh(new THREE.BoxGeometry(0.24,0.12,0.3),mcol(0x2b2018)); shoeL.position.set(-0.17,0.06,0.04); g.add(shoeL);
-  const shoeR=shoeL.clone(); shoeR.position.x=0.17; g.add(shoeR);
-  const armL=new THREE.Mesh(new THREE.BoxGeometry(0.18,0.66,0.18),shirtMat); armL.position.set(-0.47,1.08,0); g.add(armL);
-  const armR=armL.clone(); armR.position.x=0.47; g.add(armR);
-  const handL=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.14,0.16),skin); handL.position.set(-0.47,0.72,0); g.add(handL);
-  const handR=handL.clone(); handR.position.x=0.47; g.add(handR);
+  const eyeL=new THREE.Mesh(new THREE.SphereGeometry(0.035,8,6),eyeMat); eyeL.position.set(-0.09,1.75,0.225); g.add(eyeL);
+  const eyeR=eyeL.clone(); eyeR.position.x=0.09; g.add(eyeR);
+  const nose=new THREE.Mesh(new THREE.SphereGeometry(0.045,8,6),skin); nose.position.set(0,1.7,0.245); g.add(nose);
+  const mouth=new THREE.Mesh(new THREE.BoxGeometry(0.13,0.035,0.025),new THREE.MeshBasicMaterial({color:0x7a3b30})); mouth.position.set(0,1.64,0.235); g.add(mouth);
+  const legL=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.1,0.66,10),pantsMat); legL.position.set(-0.16,0.33,0); g.add(legL);
+  const legR=legL.clone(); legR.position.x=0.16; g.add(legR);
+  const shoeL=new THREE.Mesh(new THREE.SphereGeometry(0.13,10,8),mcol(0x2b2018)); shoeL.scale.set(1,0.55,1.35); shoeL.position.set(-0.16,0.07,0.05); g.add(shoeL);
+  const shoeR=shoeL.clone(); shoeR.position.x=0.16; g.add(shoeR);
+  const armL=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.08,0.66,10),shirtMat); armL.position.set(-0.43,1.08,0); g.add(armL);
+  const armR=armL.clone(); armR.position.x=0.43; g.add(armR);
+  const handL=new THREE.Mesh(new THREE.SphereGeometry(0.075,10,8),skin); handL.position.set(-0.43,0.72,0); g.add(handL);
+  const handR=handL.clone(); handR.position.x=0.43; g.add(handR);
   const axe=new THREE.Group();
   const handle=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.6,6),mcol(0x6b4a2c)); axe.add(handle);
   const blade=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.16,0.05),mcol(0x9a9a9a,{roughness:.5})); blade.position.set(0.12,0.2,0); axe.add(blade);
-  axe.position.set(0.52,0.88,0); g.add(axe); axe.visible=false;
+  axe.position.set(0.48,0.88,0); g.add(axe); axe.visible=false;
   g.traverse(o=>{if(o.isMesh)o.castShadow=true;});
   S.player.group=g; S.player.fallback=g; S.player.parts={head,armL,armR,legL,legR,body,mouth,axe,handL,handR,shoeL,shoeR,shirtMat,pantsMat}; scene.add(g);
 }
-const CHARACTER_MODEL_URL='https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/models/gltf/Soldier.glb';
+const CHARACTER_MODEL_URLS=[
+  'https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/models/gltf/Soldier.glb',
+  'https://raw.githubusercontent.com/mrdoob/three.js/r128/examples/models/gltf/Soldier.glb'
+];
 function loadCharacterModel(){
   const p=S.player;
   if(typeof THREE.GLTFLoader==='undefined')return;
   const loader=new THREE.GLTFLoader();
-  loader.load(CHARACTER_MODEL_URL,gltf=>{
-    const model=gltf.scene;
-    model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=true;}});
-    const box=new THREE.Box3().setFromObject(model);
-    const size=box.getSize(new THREE.Vector3());
-    const center=box.getCenter(new THREE.Vector3());
-    model.position.x-=center.x; model.position.z-=center.z; model.position.y-=box.min.y;
-    const targetHeight=1.8;
-    if(size.y>0.001)model.scale.multiplyScalar(targetHeight/size.y);
-    p.group.add(model); p.gltf=model;
-    if(p.fallback)p.fallback.visible=false;
-    const axe=p.parts.axe;
-    if(axe){ p.group.remove(axe); model.add(axe); axe.position.set(0.34,0.82,0.12); axe.rotation.set(0.2,0,0.25); }
-    p.mixer=new THREE.AnimationMixer(model);
-    gltf.animations.forEach(clip=>{ p.actions[clip.name]=p.mixer.clipAction(clip); });
-    if(p.actions.Idle)p.actions.Idle.play();
-  },undefined,err=>{ console.warn('人物模型加载失败，保留备用人物',err); });
+  const tryLoad=(index)=>{
+    loader.load(CHARACTER_MODEL_URLS[index],gltf=>{
+      const model=gltf.scene;
+      model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=true;}});
+      const box=new THREE.Box3().setFromObject(model);
+      const size=box.getSize(new THREE.Vector3());
+      const center=box.getCenter(new THREE.Vector3());
+      model.position.x-=center.x; model.position.z-=center.z; model.position.y-=box.min.y;
+      const targetHeight=1.8;
+      if(size.y>0.001)model.scale.multiplyScalar(targetHeight/size.y);
+      p.group.add(model); p.gltf=model;
+      if(p.fallback)p.fallback.visible=false;
+      const axe=p.parts.axe;
+      if(axe){ p.group.remove(axe); model.add(axe); axe.position.set(0.34,0.82,0.12); axe.rotation.set(0.2,0,0.25); }
+      p.mixer=new THREE.AnimationMixer(model);
+      gltf.animations.forEach(clip=>{ p.actions[clip.name]=p.mixer.clipAction(clip); });
+      if(p.actions.Idle)p.actions.Idle.play();
+    },undefined,err=>{
+      console.warn('人物模型加载失败',CHARACTER_MODEL_URLS[index],err);
+      if(index+1<CHARACTER_MODEL_URLS.length)tryLoad(index+1);
+    });
+  };
+  tryLoad(0);
 }
 function applyOutfit(){ if(S.player.gltf)return; const p=S.player.parts,o=OUTFITS[S.outfit%OUTFITS.length]; p.shirtMat.color.setHex(o.shirt); p.pantsMat.color.setHex(o.pants); }
 
@@ -217,7 +226,7 @@ const RECIPES=[
   {id:'cooked',name:'烤肉',need:{meat:1},icon:'🍗',buildable:false,make:()=>{ if(!nearFire()){say('需要站在篝火旁才能烤肉'); return false;} S.inv.meat--; S.inv.cooked++; }}
 ];
 function canMake(r){ return Object.entries(r.need).every(([k,v])=>S.inv[k]>=v); }
-const NEED_NAME={log:'木头',grass:'草',stone:'石头',stick:'树枝'};
+const NEED_NAME={log:'木头',grass:'草',stone:'石头',stick:'树枝',meat:'生肉'};
 
 const panel=document.getElementById('panel'), recipeList=document.getElementById('recipeList');
 const bagPanel=document.getElementById('bagPanel'), bagList=document.getElementById('bagList');
@@ -252,8 +261,8 @@ const ITEM_NAME={log:'木头',grass:'草',stone:'石头',stick:'树枝',meat:'�
 function renderBag(){ bagList.innerHTML=Object.entries(S.inv).filter(([,v])=>v>0).map(([k,v])=>`${ITEM_NAME[k]} × ${v}`).join('<br>')||'背包是空的'; }
 
 const joy=document.getElementById('joy'),stick=document.getElementById('stick'); let joyId=null;
-joy.addEventListener('touchstart',e=>{e.preventDefault();const t=e.changedTouches[0];joyId=t.identifier;updateJoy(t);});
-joy.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier===joyId)updateJoy(t);});
+joy.addEventListener('touchstart',e=>{e.preventDefault();const t=e.changedTouches&&e.changedTouches[0];if(!t)return;joyId=t.identifier;updateJoy(t);});
+joy.addEventListener('touchmove',e=>{e.preventDefault();if(!e.changedTouches)return;for(const t of e.changedTouches)if(t.identifier===joyId)updateJoy(t);});
 joy.addEventListener('touchend',e=>{e.preventDefault();joyId=null;S.player.moveX=0;S.player.moveZ=0;stick.style.transform='translate(0,0)';});
 function updateJoy(t){ const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
   let dx=t.clientX-cx,dy=t.clientY-cy,max=r.width/2-10,len=Math.hypot(dx,dy);
@@ -261,8 +270,8 @@ function updateJoy(t){ const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,c
   stick.style.transform=`translate(${dx}px,${dy}px)`; S.player.moveX=len<6?0:dx/max; S.player.moveZ=len<6?0:dy/max; }
 
 const pinch={id1:null,id2:null,start:0};
-addEventListener('touchstart',e=>{ if(e.touches.length===2){ pinch.id1=e.touches[0].identifier; pinch.id2=e.touches[1].identifier; pinch.start=camDist; } });
-addEventListener('touchmove',e=>{ if(e.touches.length===2){ const a=e.touches[0],b=e.touches[1]; const d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY); camDist=Math.max(5,Math.min(12,pinch.start*120/Math.max(1,d))); } });
+addEventListener('touchstart',e=>{ if(e.touches&&e.touches.length===2){ pinch.id1=e.touches[0].identifier; pinch.id2=e.touches[1].identifier; pinch.start=camDist; } });
+addEventListener('touchmove',e=>{ if(e.touches&&e.touches.length===2){ const a=e.touches[0],b=e.touches[1]; const d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY); camDist=Math.max(5,Math.min(12,pinch.start*120/Math.max(1,d))); } });
 addEventListener('wheel',e=>{ camDist=Math.max(5,Math.min(12,camDist+e.deltaY*0.01)); });
 
 function nearestResource(){ let best=null,bd=Infinity;
@@ -360,8 +369,8 @@ document.querySelectorAll('.act').forEach(btn=>{
   const key=btn.id;
   if(layout[key]){ btn.style.left=layout[key].x+'px'; btn.style.top=layout[key].y+'px'; }
   let drag=false,ox=0,oy=0;
-  btn.addEventListener('touchstart',e=>{ const t=e.changedTouches[0]; ox=t.clientX-btn.offsetLeft; oy=t.clientY-btn.offsetTop; drag=true; });
-  btn.addEventListener('touchmove',e=>{ if(!drag)return; e.preventDefault(); const t=e.changedTouches[0]; btn.style.left=(t.clientX-ox)+'px'; btn.style.top=(t.clientY-oy)+'px'; layout[key]={x:btn.offsetLeft,y:btn.offsetTop}; saveLayout(); });
+  btn.addEventListener('touchstart',e=>{ const t=e.changedTouches&&e.changedTouches[0]; if(!t)return; ox=t.clientX-btn.offsetLeft; oy=t.clientY-btn.offsetTop; drag=true; });
+  btn.addEventListener('touchmove',e=>{ if(!drag||!e.changedTouches)return; e.preventDefault(); const t=e.changedTouches[0]; btn.style.left=(t.clientX-ox)+'px'; btn.style.top=(t.clientY-oy)+'px'; layout[key]={x:btn.offsetLeft,y:btn.offsetTop}; saveLayout(); });
   btn.addEventListener('touchend',()=>{ drag=false; });
 });
 
@@ -430,16 +439,23 @@ function loop(now){
     S.time+=dt; const cycle=(S.time%90)/90; S.isNight=cycle>=0.55; S.day=Math.floor(S.time/90)+1;
     S.weatherT+=dt; const wt=S.weatherT%40; S.weather=wt<14?'sunny':wt<24?'cloudy':'rain';
     const p=S.player;
-    const mag=Math.hypot(p.moveX,p.moveZ);
+    const inputX=p.moveX, inputY=p.moveZ;
+    const yaw=p.group.rotation.y;
+    const fwdX=Math.sin(yaw), fwdZ=Math.cos(yaw);
+    const rightX=-Math.cos(yaw), rightZ=Math.sin(yaw);
+    let moveX=fwdX*(-inputY)+rightX*inputX;
+    let moveZ=fwdZ*(-inputY)+rightZ*inputX;
+    const mag=Math.hypot(moveX,moveZ);
+    if(mag>1){ moveX/=mag; moveZ/=mag; }
     const water=inWater();
     p.speed=water?3.2:5.5;
-    p.pos.x+=p.moveX*p.speed*dt; p.pos.z+=p.moveZ*p.speed*dt;
+    p.pos.x+=moveX*p.speed*dt; p.pos.z+=moveZ*p.speed*dt;
     const dc=Math.hypot(p.pos.x,p.pos.z); const maxR=water?MAX_WATER:ISLAND; if(dc>maxR){ p.pos.x=p.pos.x/dc*maxR; p.pos.z=p.pos.z/dc*maxR; }
     if(water){ p.grounded=false; p.pos.y=0.12+Math.sin(S.time*4)*0.08; if(S.stamina>0)S.stamina=Math.max(0,S.stamina-dt*5); }
     else if(!p.grounded){ p.vy-=18*dt; p.pos.y+=p.vy*dt; if(p.pos.y<=0){p.pos.y=0;p.vy=0;p.grounded=true;} }
     p.walk+=mag>0.1?dt*8:0;
     p.group.position.copy(p.pos);
-    if(mag>0.1) p.group.rotation.y=Math.atan2(p.moveX,p.moveZ);
+    if(mag>0.1) p.group.rotation.y=Math.atan2(moveX,moveZ);
 
     S.hunger=Math.max(0,S.hunger-dt*0.8); S.thirst=Math.max(0,S.thirst-dt*(S.weather==='rain'?0.3:0.5));
     if(mag>0.75&&S.stamina>0){ S.stamina=Math.max(0,S.stamina-dt*8); } else { S.stamina=Math.min(100,S.stamina+dt*10); }

@@ -63,7 +63,7 @@ const QUESTS=[
 
 const S={
   running:false,gameOver:false,time:0,day:1,isNight:false,weather:'sunny',weatherT:0,
-  player:{pos:new THREE.Vector3(0,0,0),vy:0,grounded:true,speed:5.5,moveX:0,moveZ:0,walk:0,group:null,parts:{},attackCd:0},
+  player:{pos:new THREE.Vector3(0,0,0),vy:0,grounded:true,speed:5.5,moveX:0,moveZ:0,walk:0,group:null,fallback:null,parts:{},attackCd:0,mixer:null,actions:{},currentAction:null,gltf:null},
   health:100,hunger:100,thirst:100,stamina:100,sanity:100,
   inv:{log:0,grass:0,stone:0,stick:0,meat:0,berry:0,axe:0,cooked:0},
   resources:[],fires:[],enemies:[],animals:[],builds:[],landmarks:[],outfit:0,quest:0
@@ -95,9 +95,32 @@ function buildPlayer(){
   const blade=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.16,0.05),mcol(0x9a9a9a,{roughness:.5})); blade.position.set(0.12,0.2,0); axe.add(blade);
   axe.position.set(0.52,0.88,0); g.add(axe); axe.visible=false;
   g.traverse(o=>{if(o.isMesh)o.castShadow=true;});
-  S.player.group=g; S.player.parts={head,armL,armR,legL,legR,body,mouth,axe,handL,handR,shoeL,shoeR,shirtMat,pantsMat}; scene.add(g);
+  S.player.group=g; S.player.fallback=g; S.player.parts={head,armL,armR,legL,legR,body,mouth,axe,handL,handR,shoeL,shoeR,shirtMat,pantsMat}; scene.add(g);
 }
-function applyOutfit(){ const p=S.player.parts,o=OUTFITS[S.outfit%OUTFITS.length]; p.shirtMat.color.setHex(o.shirt); p.pantsMat.color.setHex(o.pants); }
+const CHARACTER_MODEL_URL='https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/models/gltf/Soldier.glb';
+function loadCharacterModel(){
+  const p=S.player;
+  if(typeof THREE.GLTFLoader==='undefined')return;
+  const loader=new THREE.GLTFLoader();
+  loader.load(CHARACTER_MODEL_URL,gltf=>{
+    const model=gltf.scene;
+    model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=true;}});
+    const box=new THREE.Box3().setFromObject(model);
+    const size=box.getSize(new THREE.Vector3());
+    const center=box.getCenter(new THREE.Vector3());
+    model.position.x-=center.x; model.position.z-=center.z; model.position.y-=box.min.y;
+    const targetHeight=1.8;
+    if(size.y>0.001)model.scale.multiplyScalar(targetHeight/size.y);
+    p.group.add(model); p.gltf=model;
+    if(p.fallback)p.fallback.visible=false;
+    const axe=p.parts.axe;
+    if(axe){ p.group.remove(axe); model.add(axe); axe.position.set(0.34,0.82,0.12); axe.rotation.set(0.2,0,0.25); }
+    p.mixer=new THREE.AnimationMixer(model);
+    gltf.animations.forEach(clip=>{ p.actions[clip.name]=p.mixer.clipAction(clip); });
+    if(p.actions.Idle)p.actions.Idle.play();
+  },undefined,err=>{ console.warn('人物模型加载失败，保留备用人物',err); });
+}
+function applyOutfit(){ if(S.player.gltf)return; const p=S.player.parts,o=OUTFITS[S.outfit%OUTFITS.length]; p.shirtMat.color.setHex(o.shirt); p.pantsMat.color.setHex(o.pants); }
 
 function makeTree(x,z){ const g=new THREE.Group();
   const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.24,1.6,7),mcol(0x6b4a2c)); trunk.position.y=0.8; g.add(trunk);
@@ -298,6 +321,10 @@ document.getElementById('btnBuild').addEventListener('touchstart',e=>{e.preventD
 document.getElementById('btnBag').addEventListener('touchstart',e=>{e.preventDefault(); closePanels(); bagPanel.classList.add('open'); renderBag();});
 document.getElementById('btnMap').addEventListener('touchstart',e=>{e.preventDefault(); closePanels(); mapPanel.classList.add('open'); drawMap();});
 document.getElementById('btnSettings').addEventListener('touchstart',e=>{e.preventDefault(); closePanels(); settingsPanel.classList.add('open');});
+document.querySelectorAll('.panel-close').forEach(btn=>{
+  const close=e=>{e.preventDefault();closePanels();};
+  btn.addEventListener('touchstart',close); btn.addEventListener('click',close);
+});
 document.getElementById('btnRotate').addEventListener('touchstart',e=>{e.preventDefault(); if(ghost)ghost.rotation.y+=Math.PI/4;});
 document.getElementById('btnPlace').addEventListener('touchstart',e=>{e.preventDefault(); if(!buildRecipe){say('先选择要建造的东西');return;} if(!canMake(buildRecipe)){say('材料不够');return;} const p=S.player; buildRecipe.make(p.pos.x,p.pos.z); removeGhost(); document.getElementById('buildControls').style.display='none'; say('放置完成'); renderRecipes(); renderBag(); updateHud();});
 document.getElementById('btnCancelBuild').addEventListener('touchstart',e=>{e.preventDefault(); removeGhost(); closePanels();});
@@ -432,11 +459,17 @@ function loop(now){
     S.enemies=S.enemies.filter(e=>e.life>0);
 
     const P=p.parts, w=p.walk, swing=Math.sin(w)*0.6;
-    P.legL.rotation.x=swing; P.legR.rotation.x=-swing; P.armL.rotation.x=-swing;
-    P.body.position.y=1.02+(Math.sin(w)*0.03); P.mouth.scale.y=S.sanity>40?1:0.4;
+    if(p.mixer){
+      p.mixer.update(dt);
+      const target=mag>0.1?(p.actions.Walk||p.actions.Run):p.actions.Idle;
+      if(target&&p.currentAction!==target){ if(p.currentAction)p.currentAction.fadeOut(0.2); target.reset().fadeIn(0.2).play(); p.currentAction=target; }
+    } else {
+      P.legL.rotation.x=swing; P.legR.rotation.x=-swing; P.armL.rotation.x=-swing;
+      P.body.position.y=1.02+(Math.sin(w)*0.03); P.mouth.scale.y=S.sanity>40?1:0.4;
+    }
 
     const ang=p.group.rotation.y;
-    camera.position.set(p.pos.x+Math.sin(ang)*camDist, 5.5, p.pos.z+Math.cos(ang)*camDist);
+    camera.position.set(p.pos.x-Math.sin(ang)*camDist, 5.5, p.pos.z-Math.cos(ang)*camDist);
     camera.lookAt(p.pos.x,1,p.pos.z);
 
     if(S.isNight){sun.intensity=0.15;hemi.intensity=0.35;scene.background.set(0x10162a);scene.fog.color.set(0x10162a);}
@@ -459,7 +492,7 @@ function loop(now){
 function initGame(){
   if(typeof THREE==='undefined'){document.getElementById('msg').textContent='3D 引擎没加载出来，请刷新';document.getElementById('msg').style.opacity=1;return;}
   if(!webglOK()){document.getElementById('msg').textContent='这台手机浏览器不支持 WebGL，3D 画面打不开';document.getElementById('msg').style.opacity=1;return;}
-  buildPlayer(); spawnResources(); makeCave(-14,-8); makeRuins(13,-9); makeCamp(9,12); spawnAnimal(); spawnAnimal(); spawnAnimal();
+  buildPlayer(); loadCharacterModel(); spawnResources(); makeCave(-14,-8); makeRuins(13,-9); makeCamp(9,12); spawnAnimal(); spawnAnimal(); spawnAnimal();
   renderRecipes(); renderBag(); updateHud(); loop(performance.now());
 }
 const startBtn=document.getElementById('startBtn'), continueBtn=document.getElementById('continueBtn');

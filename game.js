@@ -63,9 +63,9 @@ const QUESTS=[
 
 const S={
   running:false,gameOver:false,time:0,day:1,isNight:false,weather:'sunny',weatherT:0,
-  player:{pos:new THREE.Vector3(0,0,0),vy:0,grounded:true,speed:5.5,moveX:0,moveZ:0,walk:0,group:null,parts:{}},
+  player:{pos:new THREE.Vector3(0,0,0),vy:0,grounded:true,speed:5.5,moveX:0,moveZ:0,walk:0,group:null,parts:{},attackCd:0},
   health:100,hunger:100,thirst:100,stamina:100,sanity:100,
-  inv:{log:0,grass:0,stone:0,stick:0,meat:0,berry:0,axe:0},
+  inv:{log:0,grass:0,stone:0,stick:0,meat:0,berry:0,axe:0,cooked:0},
   resources:[],fires:[],enemies:[],animals:[],builds:[],landmarks:[],outfit:0,quest:0
 };
 function rand(a,b){return a+Math.random()*(b-a);}
@@ -149,7 +149,7 @@ function spawnResources(){
     let mesh;
     if(type==='tree')mesh=makeTree(x,z); else if(type==='sapling')mesh=makeSapling(x,z); else if(type==='rock')mesh=makeRock(x,z);
     else if(type==='grass')mesh=makeGrass(x,z); else if(type==='meat')mesh=makeMeat(x,z); else mesh=makeBerry(x,z);
-    S.resources.push({x,z,type,mesh,alive:true,respawn:0,hp:type==='tree'?3:1});
+    S.resources.push({id:i,x,z,type,mesh,alive:true,respawn:0,hp:type==='tree'?3:1});
   }
 }
 
@@ -190,7 +190,8 @@ const RECIPES=[
   {id:'axe',name:'石斧',need:{stick:1,stone:2},icon:'🪓',buildable:false,make:()=>{S.inv.stick--;S.inv.stone-=2;S.inv.axe=1; S.player.parts.axe.visible=true;}},
   {id:'fire',name:'篝火',need:{log:2,grass:3},icon:'🔥',buildable:true,make:(x,z)=>{S.inv.log-=2;S.inv.grass-=3;makeFire(x,z);}},
   {id:'crate',name:'木箱',need:{log:2,grass:2},icon:'📦',buildable:true,make:(x,z)=>{S.inv.log-=2;S.inv.grass-=2;makeCrate(x,z);}},
-  {id:'wall',name:'木墙',need:{log:2},icon:'🧱',buildable:true,make:(x,z)=>{S.inv.log-=2;makeWall(x,z,S.player.group.rotation.y);}}
+  {id:'wall',name:'木墙',need:{log:2},icon:'🧱',buildable:true,make:(x,z)=>{S.inv.log-=2;makeWall(x,z,S.player.group.rotation.y);}},
+  {id:'cooked',name:'烤肉',need:{meat:1},icon:'🍗',buildable:false,make:()=>{ if(!nearFire()){say('需要站在篝火旁才能烤肉'); return false;} S.inv.meat--; S.inv.cooked++; }}
 ];
 function canMake(r){ return Object.entries(r.need).every(([k,v])=>S.inv[k]>=v); }
 const NEED_NAME={log:'木头',grass:'草',stone:'石头',stick:'树枝'};
@@ -220,11 +221,11 @@ function renderRecipes(){
     const left=document.createElement('div');
     left.innerHTML=`<div class="name">${r.icon} ${r.name}</div><div class="need">${Object.entries(r.need).map(([k,v])=>`${NEED_NAME[k]}×${v}`).join(' ')}</div>`;
     const btn=document.createElement('button'); btn.textContent=r.buildable?'建造':'制作'; btn.disabled=!canMake(r);
-    btn.onclick=()=>{ if(r.buildable){enterBuild(r);} else { r.make(); say('已制作 '+r.name); renderRecipes(); renderBag(); updateHud(); } };
+    btn.onclick=()=>{ if(r.buildable){enterBuild(r);} else { const ok=r.make(); if(ok===false){renderRecipes();renderBag();updateHud();return;} say('已制作 '+r.name); renderRecipes(); renderBag(); updateHud(); } };
     row.appendChild(left); row.appendChild(btn); recipeList.appendChild(row);
   });
 }
-const ITEM_NAME={log:'木头',grass:'草',stone:'石头',stick:'树枝',meat:'肉',berry:'浆果',axe:'斧头'};
+const ITEM_NAME={log:'木头',grass:'草',stone:'石头',stick:'树枝',meat:'生肉',berry:'浆果',axe:'斧头',cooked:'烤肉'};
 function renderBag(){ bagList.innerHTML=Object.entries(S.inv).filter(([,v])=>v>0).map(([k,v])=>`${ITEM_NAME[k]} × ${v}`).join('<br>')||'背包是空的'; }
 
 const joy=document.getElementById('joy'),stick=document.getElementById('stick'); let joyId=null;
@@ -245,9 +246,22 @@ function nearestResource(){ let best=null,bd=Infinity;
   for(const r of S.resources){ if(!r.alive)continue; const d=Math.hypot(r.x-S.player.pos.x,r.z-S.player.pos.z); if(d<1.3&&d<bd){best=r;bd=d;} } return best; }
 function nearestAnimal(){ let best=null,bd=1.4;
   for(const a of S.animals){ if(!a.alive)continue; const d=Math.hypot(a.group.position.x-S.player.pos.x,a.group.position.z-S.player.pos.z); if(d<bd){best=a;bd=d;} } return best; }
+function nearestEnemy(){ let best=null,bd=1.8;
+  for(const e of S.enemies){ if(e.life<=0)continue; const d=Math.hypot(e.group.position.x-S.player.pos.x,e.group.position.z-S.player.pos.z); if(d<bd){best=e;bd=d;} } return best; }
+function attackEnemy(e){
+  const p=S.player, dmg=S.inv.axe>0?12:6;
+  e.life-=dmg;
+  const dir=new THREE.Vector3(e.group.position.x-p.pos.x,0,e.group.position.z-p.pos.z); if(dir.length()>0)dir.normalize();
+  e.group.position.addScaledVector(dir,0.5);
+  const P=p.parts; P.armR.rotation.x=-1.2; setTimeout(()=>P.armR.rotation.x=0,220);
+  if(e.life<=0){ scene.remove(e.group); S.enemies=S.enemies.filter(x=>x!==e); S.inv.meat++; say('击退夜敌，掉落生肉'); }
+  else say('击中夜敌，继续攻击');
+}
 function say(t){ const m=document.getElementById('msg'); m.textContent=t; m.style.opacity=1; clearTimeout(m._t); m._t=setTimeout(()=>m.style.opacity=0,1600); }
 
 function collect(){
+  const e=nearestEnemy();
+  if(e){ attackEnemy(e); renderRecipes(); renderBag(); updateHud(); return; }
   const r=nearestResource(), a=nearestAnimal();
   const rd=r?Math.hypot(r.x-S.player.pos.x,r.z-S.player.pos.z):Infinity;
   const ad=a?Math.hypot(a.group.position.x-S.player.pos.x,a.group.position.z-S.player.pos.z):Infinity;
@@ -267,12 +281,15 @@ function collect(){
 }
 function jump(){ const p=S.player; if(!inWater()&&p.grounded){ p.vy=6.5; p.grounded=false; } }
 function eat(){
-  if(S.inv.meat>0){ S.inv.meat--; S.hunger=Math.min(100,S.hunger+30); say('吃肉恢复了饥饿'); }
+  if(shoreNear()&&S.thirst<100){ S.thirst=Math.min(100,S.thirst+35); say('喝了水，缓解口渴'); renderBag(); updateHud(); return; }
+  if(S.inv.cooked>0){ S.inv.cooked--; S.hunger=Math.min(100,S.hunger+45); say('吃了烤肉，吃饱了'); }
+  else if(S.inv.meat>0){ S.inv.meat--; S.hunger=Math.min(100,S.hunger+30); say('吃了生肉'); }
   else if(S.inv.berry>0){ S.inv.berry--; S.hunger=Math.min(100,S.hunger+15); say('吃了浆果'); }
-  else { say('没有食物了'); return; }
+  else { say('没有食物，先去采集或烤肉'); return; }
   renderBag(); updateHud();
 }
 function inWater(){ return Math.hypot(S.player.pos.x,S.player.pos.z)>ISLAND; }
+function shoreNear(){ const r=Math.hypot(S.player.pos.x,S.player.pos.z); return r>ISLAND-2.2 && r<MAX_WATER+0.5; }
 
 function bind(id,fn){ const el=document.getElementById(id); if(!el)return; el.addEventListener('touchstart',e=>{e.preventDefault();el.classList.add('active');fn();}); el.addEventListener('touchend',()=>el.classList.remove('active')); }
 bind('btnCollect',collect); bind('btnJump',jump); bind('btnEat',eat);
@@ -293,7 +310,8 @@ function drawMap(){
   ctx.fillStyle='#2f5d3a'; ctx.fillRect(0,0,w,h);
   ctx.strokeStyle='#e6d39a'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(w/2,h/2,w/2-4,0,Math.PI*2); ctx.stroke();
   const px=w/2+(S.player.pos.x/ISLAND)*(w/2-6), py=h/2+(S.player.pos.z/ISLAND)*(h/2-6);
-  for(const b of S.builds){ const bx=w/2+(b.group.position.x/ISLAND)*(w/2-6), by=h/2+(b.group.position.z/ISLAND)*(w/2-6); ctx.fillStyle='#c89a62'; ctx.fillRect(bx-2,by-2,4,4); }
+  for(const b of S.builds){ const bx=w/2+(b.group.position.x/ISLAND)*(w/2-6), by=h/2+(b.group.position.z/ISLAND)*(h/2-6); ctx.fillStyle='#c89a62'; ctx.fillRect(bx-2,by-2,4,4); }
+  for(const lm of S.landmarks){ const lx=w/2+(lm.group.position.x/ISLAND)*(w/2-6), ly=h/2+(lm.group.position.z/ISLAND)*(h/2-6); ctx.fillStyle='#e8c96a'; ctx.beginPath(); ctx.arc(lx,ly,3,0,Math.PI*2); ctx.fill(); }
   ctx.fillStyle='#e06a5e'; ctx.beginPath(); ctx.arc(px,py,5,0,Math.PI*2); ctx.fill();
 }
 
@@ -342,15 +360,15 @@ function saveGame(){
   try{ localStorage.setItem(SAVE_KEY,JSON.stringify({
     x:S.player.pos.x, z:S.player.pos.z, health:S.health, hunger:S.hunger, thirst:S.thirst, stamina:S.stamina, sanity:S.sanity,
     inv:S.inv, time:S.time, day:S.day, outfit:S.outfit, quest:S.quest,
-    resources:S.resources.map(r=>({type:r.type,x:r.x,z:r.z,alive:r.alive,hp:r.hp})),
+    resources:S.resources.map(r=>({id:r.id,type:r.type,x:r.x,z:r.z,alive:r.alive,hp:r.hp})),
     builds:S.builds.map(b=>({kind:b.kind,x:b.group.position.x,z:b.group.position.z,ry:b.group.rotation.y}))
   })); }catch(x){}
 }
 function loadGame(){
   try{ const d=JSON.parse(localStorage.getItem(SAVE_KEY)); if(!d)return false;
     S.player.pos.x=d.x; S.player.pos.z=d.z; S.health=d.health; S.hunger=d.hunger; S.thirst=d.thirst; S.stamina=d.stamina; S.sanity=d.sanity||100;
-    S.inv=d.inv; S.time=d.time; S.day=d.day; S.outfit=d.outfit||0; S.quest=d.quest||0;
-    if(d.resources) for(const saved of d.resources){ const r=S.resources.find(v=>v.type===saved.type&&Math.abs(v.x-saved.x)<.1&&Math.abs(v.z-saved.z)<.1); if(r){r.alive=saved.alive;r.hp=saved.hp;r.mesh.visible=saved.alive;} }
+    S.inv=d.inv; S.inv.cooked=S.inv.cooked||0; S.time=d.time; S.day=d.day; S.outfit=d.outfit||0; S.quest=d.quest||0;
+    if(d.resources) for(const saved of d.resources){ const r=S.resources.find(v=>v.id===saved.id)||S.resources.find(v=>v.type===saved.type&&Math.abs(v.x-saved.x)<.1&&Math.abs(v.z-saved.z)<.1); if(r){r.alive=saved.alive;r.hp=saved.hp;r.mesh.visible=saved.alive;} }
     if(d.builds) for(const b of d.builds){ if(b.kind==='fire')makeFire(b.x,b.z); else if(b.kind==='crate')makeCrate(b.x,b.z); else makeWall(b.x,b.z,b.ry); }
     applyOutfit(); return true;
   }catch(x){ return false; }
@@ -410,6 +428,7 @@ function loop(now){
     for(const e of S.enemies){ const dir=new THREE.Vector3(p.pos.x-e.group.position.x,0,p.pos.z-e.group.position.z); const d=dir.length(); if(d>0.001)dir.normalize();
       e.group.position.addScaledVector(dir,e.speed*dt); e.group.lookAt(p.pos.x,0,p.pos.z); e.attackCd-=dt;
       if(d<1.1&&e.attackCd<=0){S.health=Math.max(0,S.health-dt*8);e.attackCd=.8;} }
+    if(!S.isNight){ for(const e of S.enemies) scene.remove(e.group); S.enemies=[]; }
     S.enemies=S.enemies.filter(e=>e.life>0);
 
     const P=p.parts, w=p.walk, swing=Math.sin(w)*0.6;
@@ -426,7 +445,7 @@ function loop(now){
     else{sun.intensity=1.4;hemi.intensity=0.9;scene.background.set(0x9fc8d8);scene.fog.color.set(0x9fc8d8);}
 
     saveTick+=dt; if(saveTick>5){ saveTick=0; saveGame(); }
-    if(S.health<=0)S.gameOver=true;
+    if(S.health<=0&&!S.gameOver){ S.gameOver=true; showGameOver(); }
     updateHud();
   }
   clouds.forEach(c=>{c.position.x+=dt*0.15; if(c.position.x>24)c.position.x=-24;});
@@ -444,6 +463,14 @@ function initGame(){
   renderRecipes(); renderBag(); updateHud(); loop(performance.now());
 }
 const startBtn=document.getElementById('startBtn'), continueBtn=document.getElementById('continueBtn');
+function showGameOver(){
+  const ov=document.getElementById('overlay'); ov.classList.remove('hidden');
+  ov.querySelector('h1').textContent='你倒下了';
+  ov.querySelector('p').textContent='生命值耗尽：白天多采集食物和水，夜晚待在篝火旁取暖；夜敌靠近时用斧头击退。可以重新开始。';
+  continueBtn.style.display='none';
+  startBtn.textContent='重新开始';
+  startBtn.onclick=()=>{ try{localStorage.removeItem(SAVE_KEY);}catch(x){} location.reload(); };
+}
 startBtn.addEventListener('click',()=>{ S.running=true; closePanels(); document.getElementById('overlay').classList.add('hidden'); });
 continueBtn.addEventListener('click',()=>{ if(loadGame()){ S.running=true; closePanels(); document.getElementById('overlay').classList.add('hidden'); } });
 if(localStorage.getItem(SAVE_KEY)){ continueBtn.style.display='block'; }
